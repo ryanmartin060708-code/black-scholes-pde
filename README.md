@@ -1,0 +1,1 @@
+this a a project which emulates the pricing for a european option by building my own numerical pde solver which solves the black-scholes pde and is then validated for correction using monte carlo validation
