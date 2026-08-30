@@ -2,6 +2,9 @@ this a a project which emulates the pricing for a european option by building my
 
 the expected structure for this project 
 
+## Project Structure
+
+```text
 black-scholes-pde/
 │
 ├── README.md
@@ -63,3 +66,4 @@ black-scholes-pde/
 │
 └── docs/
     └── methodology.md
+```
