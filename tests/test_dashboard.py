@@ -86,6 +86,12 @@ def test_dashboard_agrees_with_cli(kind):
     np.testing.assert_allclose(curve.pde, sol.history[-1])
     fig = pricing(curve, s, sol, mc)
     assert fig.layout.yaxis.range[1] < 100
+    assert len(fig.layout.shapes) == 1
+    assert fig.layout.annotations[0].text == "Spot = strike  100.00"
+    nearby = replace(s, p=replace(s.p, S0=100.01))
+    changed = pricing(curve, nearby, nearby.solve(), nearby.simulator().price(kind))
+    assert len(changed.layout.shapes) == 2
+    assert len({note.y for note in changed.layout.annotations}) == 2
     for surface in (False, True):
         np.testing.assert_allclose(grid_plot(sol, surface).data[0].z, sol.history)
 

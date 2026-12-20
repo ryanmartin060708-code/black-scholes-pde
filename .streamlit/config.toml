@@ -10,7 +10,7 @@ serverAddress = "localhost"
 
 [theme]
 base = "dark"
-primaryColor = "#59dec4"
-backgroundColor = "#0c121b"
-secondaryBackgroundColor = "#141e2b"
-textColor = "#edf3fb"
+primaryColor = "#6edac0"
+backgroundColor = "#151719"
+secondaryBackgroundColor = "#202326"
+textColor = "#edf0f1"

@@ -9,11 +9,12 @@ def chart(x, y, height=320):
     fig = go.Figure()
     fig.update_layout(
         template="plotly_dark", height=height, paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)", font=dict(color=GREY, size=12),
-        margin=dict(l=10, r=16, t=18, b=8), hovermode="x unified",
-        legend=dict(orientation="h", y=1.04, yanchor="bottom"),
-        xaxis=dict(title=x, gridcolor=GRID, zeroline=False),
-        yaxis=dict(title=y, gridcolor=GRID, zerolinecolor=GRID),
+        plot_bgcolor="rgba(0,0,0,0)", font=dict(color=GREY, size=12, family="Consolas, monospace"),
+        margin=dict(l=8, r=16, t=16, b=8), hovermode="x unified",
+        legend=dict(orientation="h", y=1.08, yanchor="bottom", traceorder="normal",
+                    font=dict(family="Segoe UI, sans-serif", size=12)),
+        xaxis=dict(title=x, showgrid=False, nticks=7, gridcolor=GRID, zeroline=False),
+        yaxis=dict(title=y, nticks=6, gridcolor=GRID, zerolinecolor=GRID),
     )
     return fig
 
@@ -32,14 +33,15 @@ def marker(fig, x, y):
 
 def pricing(curve, s, sol, mc):
     p = s.p
-    fig = chart("Asset price", "Option value", 365)
+    fig = chart("Asset price", "Option value", 360)
     line(fig, curve.spot, curve.payoff, "Expiry payoff", GREY, "dash")
-    line(fig, curve.spot, curve.pde, "PDE", fill="tonexty", fillcolor="rgba(89,222,196,.10)")
-    subset = curve.iloc[::max(1, len(curve)//25)]
+    fig.data[0].line.width = 1.5
+    line(fig, curve.spot, curve.pde, "PDE", fill="tonexty", fillcolor="rgba(110,218,192,.12)")
+    subset = curve.iloc[::max(1, len(curve)//40)]
     fig.add_scatter(x=subset.spot, y=subset.formula, mode="markers", name="Formula",
-                    marker=dict(symbol="circle-open", color=BLUE, size=7))
-    fig.add_vline(x=p.K, line_dash="dot", line_color=GREY, annotation_text="Strike")
+                    marker=dict(symbol="circle-open", color=BLUE, size=6))
     marker(fig, p.S0, sol.price)
+    fig.data[-1].marker.update(symbol="circle-open", size=14, line_width=2)
     fig.add_scatter(x=[p.S0], y=[mc.price], name="Monte Carlo", mode="markers",
                     marker=dict(color=GOLD, symbol="diamond", size=7),
                     error_y=dict(type="data", array=[mc.confidence_interval[1]-mc.price]))
@@ -51,6 +53,20 @@ def pricing(curve, s, sol, mc):
     bottom = min(0., visible.min(), mc.confidence_interval[0])
     top = max(visible.max(), mc.confidence_interval[1], sol.price)
     pad = max(top-bottom, .01)*.06
+    # Separate near-coincident labels without changing the actual price guides.
+    def label(x, text, y):
+        fraction = (x-lo)/(hi-lo)
+        anchor = "left" if fraction < .35 else "right" if fraction > .65 else "center"
+        fig.add_annotation(x=x, y=y, yref="paper", text=text, xanchor=anchor,
+                           yanchor="top", showarrow=False, bgcolor="#1a1d20",
+                           borderpad=4, font=dict(color="#edf0f1", size=12))
+
+    if p.S0 == p.K:
+        label(p.K, f"Spot = strike  {p.K:,.2f}", 1)
+    else:
+        fig.add_vline(x=p.K, line_dash="dash", line_color=GREY, line_width=1)
+        label(p.S0, f"Spot  {p.S0:,.2f}", 1)
+        label(p.K, f"Strike  {p.K:,.2f}", .86 if abs(p.K-p.S0) < .52*(hi-lo) else 1)
     fig.update_xaxes(range=[lo, hi])
     fig.update_yaxes(range=[bottom-pad, top+pad])
     return fig
@@ -64,11 +80,12 @@ def grid_plot(sol, surface):
     coords = dict(x=g.centers[j], y=g.times[i], z=sol.history[np.ix_(i, j)],
                   colorscale=SCALE, colorbar=dict(thickness=10),
                   hovertemplate="Spot %{x:.2f}<br>Years left %{y:.3f}<br>Value %{z:.4f}<extra></extra>")
-    fig = chart("Asset price", "Years left", 435)
+    fig = chart("Asset price", "Years left", 464)
     if surface:
         fig.add_surface(**coords)
         fig.update_layout(scene=dict(xaxis_title="Spot", yaxis_title="Years left",
-                                     zaxis_title="Price", camera_eye=dict(x=1.6,y=-1.7,z=1.1)))
+                                     zaxis_title="Price", camera_eye=dict(x=1.45,y=-1.45,z=.94),
+                                     aspectmode="manual", aspectratio=dict(x=1.6,y=1,z=.85)))
     else:
         fig.add_heatmap(**coords)
     fig.update_layout(hovermode="closest")

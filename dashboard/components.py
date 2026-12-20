@@ -27,7 +27,7 @@ def linked_price(label, key):
 
 def controls():
     with st.sidebar:
-        st.markdown('<div class="eyebrow">CONTRACT</div>', unsafe_allow_html=True)
+        st.markdown('<div class="wordmark">Black–Scholes <span>Option Lab</span></div>', unsafe_allow_html=True)
         kind = st.radio("Option type", ["Call", "Put"], horizontal=True)
         spot = linked_price("Asset price", "spot")
         strike = linked_price("Strike price", "strike")
@@ -61,21 +61,18 @@ def export(df, name):
 
 
 def pricing(s, sol, curve, mc, row):
-    with st.container(border=True):
+    with st.container(key="pricing_curve"):
         st.subheader("Option value by asset price")
         show(c.pricing(curve, s, sol, mc), "PDE, formula and expiry payoff with Monte Carlo estimate at spot")
-        st.caption(f"Spot {s.p.S0:,.2f}  ·  Strike {s.p.K:,.2f}  ·  "
-                   f"{s.cells:,} cells × {s.steps:,} time steps  ·  {s.paths:,} simulated paths")
-    a, b, d = st.columns(3)
-    a.metric("Absolute PDE error", f"{row['absolute_error']:.6g}")
+        st.caption(f"{s.paths:,} simulated paths · Double-click to reset the chart")
+    a, b, d = st.container(key="diagnostics").columns(3)
+    a.metric("Absolute PDE error", f"{row['absolute_error']:.6g}",
+             help="Absolute difference between the PDE price and the formula")
     pct = row["percent_error"]
     b.metric("Relative PDE error", "N/A" if pct is None else f"{pct:.4g}%")
     d.metric("PDE solve time", f"{row['pde_ms']:.1f} ms", help="Original solve time, excluding rendering.")
-    st.caption("Errors compare the solver with the formula. Double-click a plot to restore its axes.")
-    a, b = st.columns(2)
-    with a:
+    with st.container(horizontal=True):
         export(pd.DataFrame([row]), s.kind + "_price_summary")
-    with b:
         export(curve, "price_curve")
 
 
@@ -88,7 +85,7 @@ def pde(s, sol, curve):
     tau = sol.grid.times[i]
     x = sol.grid.centers
     truth = analytical(replace(s.p, T=tau), s.kind, x)
-    fig = c.chart("Asset price", "Option value")
+    fig = c.chart("Asset price", "Option value", 260)
     c.line(fig, x, sol.history[i], f"PDE · {tau:.3f} years left")
     c.line(fig, x, curve.payoff, "Expiry payoff", BLUE, "dot")
     show(fig, "PDE value at selected time step")
@@ -127,13 +124,13 @@ def monte_carlo(s, exact):
         group = d[d.paired == paired]
         c.line(fig, group.paths, group.se, name, color, dots=True)
     show(fig, "Sampling uncertainty at equal path counts")
-    st.caption("Antithetic sampling pairs each shock with its opposite. Each pair counts as one independent observation.")
+    st.caption("Antithetic sampling pairs opposite shocks. Each pair counts as one observation.")
     export(d, "simulation")
 
 
 def sensitivity(s, exact):
     st.subheader("Change one input at a time")
-    st.caption("These curves use the Black–Scholes formula. The dot marks the current contract.")
+    st.caption("Black–Scholes prices · Dots mark the current contract")
     data = sensitivities(s)
     for fields in [(("sigma", "Volatility (%)"), ("K", "Strike price")),
                    (("T", "Years to expiration"), ("r", "Risk-free rate (%)"))]:
@@ -155,7 +152,7 @@ def study(s):
 
 def validate(s):
     st.subheader("Grid and time convergence")
-    st.caption("Each study changes one count and keeps other settings fixed. Opposing errors can cancel, so the total error may rise.")
+    st.caption("Each chart changes one setting. Errors can offset each other, so a finer grid can sometimes increase the total error.")
     if st.button("Measure again"):
         study.clear(s)
     d = study(s)

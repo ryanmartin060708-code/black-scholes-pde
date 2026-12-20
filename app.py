@@ -15,8 +15,12 @@ def solve(p, kind, cells, steps, scheme, cutoff):
 
 
 s = ui.controls()
-st.markdown('<div class="eyebrow">BLACK–SCHOLES  /  OPTION LAB</div>', unsafe_allow_html=True)
-st.title(f"European {s.kind} option")
+st.markdown(
+    f'<div class="contract-title"><h1>European {s.kind} option</h1>'
+    f'<span>{s.p.T:g} {"year" if s.p.T == 1 else "years"} to expiry'
+    f' &nbsp; / &nbsp; {s.p.sigma:.1%} volatility &nbsp; / &nbsp; {s.p.r:.2%} rate</span></div>',
+    unsafe_allow_html=True,
+)
 try:
     sol = solve(s.p, s.kind, s.cells, s.steps, s.scheme, s.cutoff)
     mc = s.simulator().price(s.kind)
@@ -25,12 +29,9 @@ except (ValueError, ArithmeticError) as exc:
     st.stop()
 
 row = summary(s, sol, mc)
-metrics = st.container()
+metrics = st.container(key="quotes")
 if mc.standard_error == 0:
     st.warning("No variation in simulated payoffs. A confidence interval is unreliable. Try more paths.")
-else:
-    st.caption(f"Monte Carlo 95% interval   {row['low']:.6f} – {row['high']:.6f}   ·   "
-               f"Standard error  {mc.standard_error:.6g}")
 if row["absolute_error"] > .01 or sol.values.min() < -1e-7:
     st.warning("Check grid accuracy. Try more cells and steps, a wider price range for high volatility, or upwind for oscillations.")
 
@@ -48,7 +49,13 @@ for tab, render in zip(tabs, [
             render()
 
 # Update the headline only after the current chart and CSVs have been emitted.
-a, b, d = metrics.columns(3)
+a, b, d = metrics.columns([1, 1, 1.2])
 a.metric("PDE solver", f"{sol.price:,.6f}")
 b.metric("Black–Scholes formula", f"{row['formula']:,.6f}")
-d.metric("Monte Carlo", f"{mc.price:,.6f}")
+d.metric("Monte Carlo", f"{mc.price:,.6f}", help=f"Standard error {mc.standard_error:.6g}")
+a.caption(f"{s.cells:,} cells × {s.steps:,} steps · {s.scheme} scheme")
+b.caption(f"Spot {s.p.S0:,.2f} · Strike {s.p.K:,.2f}")
+if mc.standard_error:
+    d.caption(f"95% interval  {row['low']:,.6f} – {row['high']:,.6f}")
+else:
+    d.caption("No observed variation")
