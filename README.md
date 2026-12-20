@@ -2,6 +2,32 @@
 
 This Python project estimates the price of a European option in three ways and compares the results. A **call** gives you the right to buy an asset at an agreed price. A **put** gives you the right to sell it. For European options, you can use that right only on the expiration date.
 
+## Interactive dashboard
+
+Change the stock price, strike, volatility, interest rate or time left. Switch between a call and a put to see how the price and graphs change. The dashboard runs the same Python solver as the terminal example.
+
+![Local dashboard showing the three call prices and the payoff curve](docs/dashboard.png)
+
+**First visit?** Follow [steps 1 and 2](#run-the-project-from-start-to-finish) to install Python dependencies. If you already have the project, update your environment with `python -m pip install -r requirements.txt`. Then run this command from the project folder with the environment active.
+
+```bash
+python -m streamlit run app.py
+```
+
+Open [localhost:8501](http://localhost:8501) on the same computer. Keep the terminal open while using the dashboard. Press **Ctrl+C** to stop the server. No API keys or market data are needed.
+
+**Try it:** Select **Call** and move annual volatility from 20% to 40%. With everything else left at its default, the PDE price rises from about 10.45 to 18.02. On a small screen, open the sidebar using the arrow at the top left.
+
+| Tab | What you can do |
+|---|---|
+| Pricing | Compare all three prices, inspect the payoff and download the price summary or full curve. |
+| PDE explorer | Rotate the 3D surface, switch to a heatmap or move through time to inspect errors across the grid. |
+| Monte Carlo | View simulated paths and final prices, check the 95% interval and compare sampling with and without paired shocks. |
+| Sensitivity | See how the formula price changes as you vary one input and keep the others fixed. |
+| Validation | Check how errors change with finer grids and compare accuracy with runtime. Select **Measure again** to refresh timings. |
+
+Open **Solver & simulation** to change the grid, price limit, numerical scheme, number of paths, random seed or use of paired shocks. Larger grids can take a few seconds. The 3D plot and heatmap display a sample of the computed grid. Each tab offers CSV downloads.
+
 ## How close are the prices?
 
 In this example, the asset costs \$100 today and the agreed price (the strike) is also \$100. The option expires in one year. The annual interest rate is 5% and the annual volatility is 20%.
@@ -25,7 +51,7 @@ The model assumes a constant interest rate, constant volatility and no dividends
 
 ## Run the project from start to finish
 
-Install Git and Python 3.12. Open a terminal in the folder where you want to keep the project. For a quick demo, complete steps 1–3.
+Install Git and Python 3.12. Open a terminal in the folder where you want to keep the project. After step 2, [launch the dashboard](#interactive-dashboard) or continue to step 3 for the terminal demo.
 
 ### 1. Download the project
 
@@ -74,7 +100,7 @@ Look for the `pde` row. The default prices should be **10.450851** for the call 
 python -m pytest -v
 ```
 
-The current suite should report **35 passed**. Some tests check the included tables and plots. If you removed them, run step 5 first.
+The current suite should report **41 passed**, including dashboard tests. Some tests check the included tables and plots. If you removed them, run step 5 first.
 
 ### 5. Run all experiments and view the plots
 
