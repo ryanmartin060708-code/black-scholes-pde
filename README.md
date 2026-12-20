@@ -23,59 +23,134 @@ In this example, the asset costs \$100 today and the agreed price (the strike) i
 
 The model assumes a constant interest rate, constant volatility and no dividends.
 
-## Run the example
+## Run the project from start to finish
 
-Install Python 3.12, open a terminal in the project folder and follow the steps for your system. The first two commands set up the project. The last one prices both options.
+Install Git and Python 3.12. Open a terminal in the folder where you want to keep the project. For a quick demo, complete steps 1–3.
 
-### Windows PowerShell
+### 1. Download the project
+
+Run these commands on Windows, macOS or Linux. If you already cloned the repository, open its folder and skip to step 2.
+
+```bash
+git clone https://github.com/ryanmartin060708-code/black-scholes-pde.git
+cd black-scholes-pde
+```
+
+### 2. Set up Python and install the dependencies
+
+Choose the commands for your operating system. The virtual environment keeps this project's packages separate from your other Python projects.
+
+**Windows PowerShell**
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-### Linux or macOS
+If PowerShell blocks activation, skip the activation command and use `.\.venv\Scripts\python.exe` in place of `python` for installation and all remaining commands.
+
+**macOS or Linux**
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python main.py
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-Look for the `pde` row in the output. You should see **10.450851** for the call and **5.574031** for the put.
+### 3. Price a call and a put
 
-### Try higher volatility
-
-Change annual volatility from 20% to 40% and keep everything else the same.
-
-```powershell
-# Windows PowerShell
-.\.venv\Scripts\python.exe main.py --sigma 0.4
-```
+The remaining Python commands work on all three systems.
 
 ```bash
-# Linux or macOS
-.venv/bin/python main.py --sigma 0.4
+python main.py
 ```
 
-The call price rises to about \$18.02 and the put price rises to about \$13.14. With higher volatility, larger price moves in either direction become more likely.
+Look for the `pde` row. The default prices should be **10.450851** for the call and **5.574031** for the put. Compare them with the `analytical` and `mc` rows above and below it.
 
-## Run tests and experiments
+### 4. Run the tests
 
-Use the same Python command as above and replace `main.py` with an entry from the table. For example, run `.\.venv\Scripts\python.exe -m pytest -q` in PowerShell.
+```bash
+python -m pytest -v
+```
 
-| What you want to do | Replace `main.py` with |
+The current suite should report **35 passed**. Some tests check the included tables and plots. If you removed them, run step 5 first.
+
+### 5. Run all experiments and view the plots
+
+```bash
+python -m experiments.run_all
+```
+
+This replaces the saved [CSV tables](results/data) and [plots](results/plots). Open the plots folder with the command for your system.
+
+| System | Command |
 |---|---|
-| See all pricing options | `main.py --help` |
-| Run the tests | `-m pytest -q` |
-| Check how grid size affects accuracy | `-m experiments.grid_convergence` |
-| Rebuild all result tables and plots | `-m experiments.run_all` |
-| Rebuild plots from saved data | `-m src.visualization.plots` |
-| Open the notebooks in JupyterLab | `-m jupyterlab` |
-| Run all five notebooks without changing them | `-m experiments.check_notebooks` |
+| Windows PowerShell | `explorer results\plots` |
+| macOS | `open results/plots` |
+| Linux desktop | `xdg-open results/plots` |
 
-The full experiment run replaces the saved [tables](results/data) and [plots](results/plots). If those folders are missing, run the experiments before the tests. [GitHub Actions](.github/workflows/verify.yml) runs these checks on Windows and Linux.
+### 6. Check and explore the notebooks
+
+Run all five notebooks without changing the saved files.
+
+```bash
+python -m experiments.check_notebooks
+```
+
+To explore them in your browser, start JupyterLab.
+
+```bash
+python -m jupyterlab
+```
+
+Open the `notebooks` folder and work through notebooks 01–05 in order.
+
+### 7. Finish your session
+
+Press **Ctrl+C** in the terminal and confirm that you want to stop JupyterLab. If you activated the virtual environment, exit it with the following command.
+
+```bash
+deactivate
+```
+
+Next time, open the project folder and repeat only the activation command from step 2 before running Python.
+
+## Try different pricing settings
+
+Run any of these examples with the environment active. Use decimal values for volatility and interest rates. For example, `0.4` means 40%.
+
+| Change | Command |
+|---|---|
+| Raise annual volatility to 40% | `python main.py --sigma 0.4` |
+| Set the strike price to 120 | `python main.py --K 120` |
+| Set the time to expiration to two years | `python main.py --T 2` |
+| Simulate one million paths | `python main.py --paths 1000000` |
+| Use a finer price and time grid | `python main.py --cells 1000 --steps 2000` |
+| List all available settings | `python main.py --help` |
+
+At 40% volatility, the solver gives about \$18.02 for the call and \$13.14 for the put. You can also change several settings at once.
+
+```bash
+python main.py --S0 150 --K 120 --sigma 0.25 --r 0.06 --T 2 --cells 800 --steps 1000 --paths 1000000
+```
+
+## Run individual experiments
+
+Each experiment updates its own CSV file. Run the last command to refresh the plots from the saved data.
+
+| What to explore | Command |
+|---|---|
+| Price grid size | `python -m experiments.grid_convergence` |
+| Time step size | `python -m experiments.time_convergence` |
+| Number of Monte Carlo paths | `python -m experiments.monte_carlo_convergence` |
+| Volatility | `python -m experiments.volatility_analysis` |
+| Strike price | `python -m experiments.strike_analysis` |
+| Upper limit of the price grid | `python -m experiments.domain_truncation` |
+| Runtime and memory use | `python -m experiments.runtime_analysis` |
+| Regenerate the plots | `python -m src.visualization.plots` |
+
+[GitHub Actions](.github/workflows/verify.yml) runs the tests, experiments and notebook checks on Windows and Linux.
 
 ## Use the solver in Python
 
